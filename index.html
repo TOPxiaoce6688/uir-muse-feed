@@ -134,6 +134,15 @@ td{padding:8px 12px;border-bottom:1px solid #f2f3f5}
   background:rgba(255,255,255,.9);border:1px solid #c9ced6;color:transparent;font-size:11px;
   line-height:14px;text-align:center;font-weight:700}
 .museslot-pop .mp-item.on .mp-ck{background:#1668dc;border-color:#1668dc;color:#fff}
+.museslot-pop .mp-prod{margin-top:10px;border-top:1px solid #eef0f2;padding-top:9px}
+.museslot-pop .mp-prod-t{font-size:11.5px;font-weight:600;color:#1c1c1e;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline}
+.museslot-pop .mp-prod-t span{font-weight:400;color:#9ca3af;font-size:10.5px}
+.museslot-pop .mp-prod-in{width:100%;box-sizing:border-box;font-size:12px;padding:6px 8px;border:1px solid #d9dce1;border-radius:6px;color:#1c1c1e;outline:none}
+.museslot-pop .mp-prod-in:focus{border-color:#1668dc;box-shadow:0 0 0 2px rgba(22,104,220,.12)}
+.museslot-pop .mp-prod-in:disabled{background:#f4f5f7;color:#9ca3af}
+.museslot-pop .mp-none{display:flex;align-items:center;gap:5px;font-size:11px;color:#52606d;margin-top:7px;cursor:pointer}
+.museslot-pop .mp-none input{accent-color:#1668dc;margin:0;width:13px;height:13px}
+.museslot-btn.hasprod::after{content:' · 指定产品';font-size:10px;opacity:.85}
 .museslot-pop .mp-ft{display:flex;gap:6px;margin-top:9px}
 .museslot-pop .mp-ft button{flex:1;font-size:11.5px;padding:5px 4px;border:1px solid #d9dce1;
   border-radius:6px;background:#fff;cursor:pointer;color:#333}
@@ -391,6 +400,22 @@ function exportRep(){
 }
 
 /* —— 人工选取 → 让 Muse 组图生成（单选 + 批量，复用复刻勾选 marked）—— */
+/* 图中要替换的产品名（人工输入）；'__NONE__' 表示明确「不指定」，
+   缺省/空 = 未填写（沿用旧话术）。按素材编码存，与替换位相互独立。 */
+const MUSE_PROD_KEY = 'uir_muse_prod_v1';
+let museProds = {};
+try { museProds = JSON.parse(localStorage.getItem(MUSE_PROD_KEY) || '{}'); } catch(e) { museProds = {}; }
+function museSaveProds(){ try{ localStorage.setItem(MUSE_PROD_KEY, JSON.stringify(museProds)); }catch(e){} }
+function museProdOf(code){ return museProds[code] || ''; }
+function museProdNone(code){ return museProdOf(code) === '__NONE__'; }
+function museProdName(code){ const v=museProdOf(code); return (v && v!=='__NONE__') ? v : ''; }
+function museSetProd(code, val, none){
+  const v = none ? '__NONE__' : String(val||'').trim();
+  if(v) museProds[code]=v; else delete museProds[code];
+  museSaveProds();
+  const btn=document.querySelector('.museslot-btn[data-code="'+CSS.escape(code)+'"]');
+  if(btn) btn.classList.toggle('hasprod', !!v);
+}
 const MUSE_SLOT_KEY = 'uir_muse_slot_v2';
 let museSlots = {};
 try {
@@ -461,10 +486,26 @@ function museSlotChecks(i){
        ${src?`<img loading="lazy" src="${src}" onerror="this.style.display='none'">`:''}
        <span class="mp-ck">✓</span><span class="mp-n">第${n}张</span></div>`;
   }
+  const pv = museProdOf(i.code), none = museProdNone(i.code), name = museProdName(i.code);
   return `<div class="mp-hd">选要换成 UIR 的图片<span>可多选 · 点图切换</span></div>
     <div class="mp-grid">${items}</div>
+    <div class="mp-prod">
+      <div class="mp-prod-t">图中要替换的产品名<span>一张图有多个产品搭配时填写</span></div>
+      <input type="text" class="mp-prod-in" placeholder="如：某泥膜罐 / 某精华小支" value="${esc(name)}"
+        ${none?'disabled':''} oninput="museSetProd('${esc(i.code)}',this.value,false)">
+      <label class="mp-none"><input type="checkbox" ${none?'checked':''}
+        onchange="museProdToggleNone('${esc(i.code)}',this.checked)">不用指定（由 Muse 识别同类面膜图后替换）</label>
+    </div>
     <div class="mp-ft"><button onclick="museClearSlot('${esc(i.code)}')">清空</button>
     <button class="ok" onclick="museClosePops()">完成</button></div>`;
+}
+function museProdToggleNone(code, on){
+  museSetProd(code, '', on);
+  const pop=document.querySelector('.museslot-pop[data-code="'+CSS.escape(code)+'"]');
+  if(pop){
+    const inp=pop.querySelector('.mp-prod-in');
+    if(inp){ inp.disabled=on; if(on) inp.value=''; }
+  }
 }
 function museClearSlot(code){
   delete museSlots[code];
@@ -482,10 +523,17 @@ function museSlotBtnText(i){
 }
 function museSlotText(i){
   const arr = museSlotsOf(i.code).slice();
-  if(!arr.length) return '替换位未定，请先识别同类面膜图';
-  let t = '替换第' + arr.join('、') + '张（UIR植入位，只换这几张）';
+  let t = arr.length ? ('替换第' + arr.join('、') + '张（UIR植入位，只换这几张）')
+                     : '替换位未定，请先识别同类面膜图';
   // 首图(第1张)是多品全家福：额外约束只换其中那一件竞品，不整张重做
   if(arr.indexOf(1)>=0) t += '；注意首图为多品全家福，只替换其中指定的那一件竞品产品，其余产品和场景保持原样、仅去品牌，不要整张重做';
+  // 图中产品名：人工指定 / 明确不指定 / 未填写(沿用旧话术)
+  const name = museProdName(i.code), none = museProdNone(i.code);
+  if(name){
+    t += '；本组指定只替换图中的「' + name + '」这一件产品（同图搭配的其他产品保留品类、仅去品牌名和 Logo，不要换成 UIR，也不要整张重做）';
+  } else if(none){
+    t += '；本组不指定具体产品，由你识别同类面膜图后自行确定替换位（其余产品保留品类、去掉品牌名和 Logo）';
+  }
   return t;
 }
 function museRulesText(){
