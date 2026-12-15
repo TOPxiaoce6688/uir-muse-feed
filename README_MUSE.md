@@ -58,3 +58,17 @@ thumb/manual__<素材编码>/<素材编码>_NN.jpg      (对应缩略图，同�
 - 更新：本包由 `build_muse_feed.py` 构建，推送到 GitHub 仓库 `TOPxiaoce6688/uir-muse-feed`。
   Muse 的定时任务每天从该仓库拉取最新包并重新部署。
 - 构建日期：2026-12-15
+
+
+## 补充：指示词 `miklik` 组也有本地大图（2026-12-14）
+
+本包除手刷组外，还包含固定抓取指示词 `miklik` 的 **56 组 / 251 张 800px WebP 清晰大图**，可直接用来学生成图。
+
+```
+full/e5f924a7__<素材编码>/<素材编码>_NN.webp
+thumb/e5f924a7__<素材编码>/<素材编码>_NN.jpg
+```
+
+- 准确目录名从 `index.html` 的 `DATA.items` 里筛 `kw == "miklik"`，取该条的 `dir` 字段和 `imgs`（张数）。
+- 线上直链前缀 `https://uir-muse-feed.vercel.app/`；备用 raw 前缀 `https://raw.githubusercontent.com/TOPxiaoce6688/uir-muse-feed/main/`。
+- 上面「已知限制」中「非手刷素材只有缩略图、没有 full 本地大图」这句，**对 `miklik` 组不适用**；其他指示词仍适用。
