@@ -223,7 +223,7 @@ td{padding:8px 12px;border-bottom:1px solid #f2f3f5}
       <select id="fType"><option value="">全部形式</option><option>图文</option><option>视频</option></select>
       <select id="fSort">
         <option value="likes">按点赞</option><option value="fav">按收藏</option>
-        <option value="share">按转发</option><option value="cmt">按评论</option><option value="date">按时间</option>
+        <option value="share">按转发</option><option value="cmt">按评论</option><option value="date">按抓取时间</option>
       </select>
       <select id="fMin"><option value="0">点赞不限</option><option value="1000">1000+</option><option value="5000">5000+</option><option value="10000">1万+</option></select>
       <select id="fFan" title="达人筛选（按作者粉丝数）">
@@ -631,18 +631,12 @@ function current(){
   let list=DATA.items.filter(i=>!i._dup   // 跳过重复旧编码（同作品只显示最新抓取那条）
     &&(!q||(i.title+i.author+i.code+i.kw).toLowerCase().includes(ql))
     &&(!kw||i.kw===kw)&&(!ty||i.type===ty)&&i.likes>=min&&(!onlyBgm||i.bgm)&&fanOk(i)&&cmtOk(i)&&dateOk(i)&&(!onlyRep||marked.has(i.code)));
-  if(sort==='date')list=list.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  else list=list.slice().sort((a,b)=>b[sort]-a[sort]);
-  // 手刷素材(手动收录)一律置顶，组内按「抓取时间戳」倒序（最近抓的链接在前，同日也精确）。
-  // 用 crawlTs(完整抓取时间戳)而非 date(作品发布时间)或 crawl(仅日期)——语义不同，勿混用。
-  // 非手刷素材保持上面选定的排序；Array.prototype.sort 稳定，组内顺序不变。
-  list.sort((a,b)=>{
-    const fa=a.kw==='手动收录', fb=b.kw==='手动收录';
-    if(fa&&fb) return (b.crawlTs||b.crawl||'').localeCompare(a.crawlTs||a.crawl||'');  // 都手刷: 抓取时间戳倒序
-    if(fa) return -1;   // a手刷 b非: a在前
-    if(fb) return 1;    // b手刷 a非: b在前
-    return 0;           // 都非手刷: 保持原排序
-  });
+  // 排序控件优先：全站素材（含手刷）统一按所选字段降序，手刷不再强制置顶（2026-12-16 修正）。
+  // 「按时间」用抓取时间（crawlTs 完整时间戳 → crawl 仅日期 → date 作品发布时间兜底），
+  // 与「最新按抓取日期」的既有口径一致；其余按对应数值字段降序。
+  const cts = i => i.crawlTs || i.crawl || i.date || '';
+  if(sort==='date') list=list.slice().sort((a,b)=>cts(b).localeCompare(cts(a)));
+  else list=list.slice().sort((a,b)=>(b[sort]||0)-(a[sort]||0));
   return list;
 }
 function render(){
