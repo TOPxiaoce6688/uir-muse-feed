@@ -238,10 +238,12 @@ td{padding:8px 12px;border-bottom:1px solid #f2f3f5}
         <option value="top">高赞评论区(最高评论赞≥100)</option>
         <option value="hot">高频高赞(评论≥50且最高赞≥100)</option>
       </select>
-      <select id="fDate" title="时间筛选：24h抓取=按抓取时间，24h发布/7/30/90天=按作品发布时间">
+      <select id="fDate" title="时间筛选：24h抓取=按抓取时间，24/48h发布及3/7/30/90天=按作品发布时间">
         <option value="0">时间不限</option>
         <option value="24h">近24H抓取</option>
         <option value="24hpub">近24H发布</option>
+        <option value="48hpub">近48H发布</option>
+        <option value="3">近3天发布</option>
         <option value="7">近7天发布</option>
         <option value="30">近30天发布</option>
         <option value="90">近90天发布</option>
@@ -624,11 +626,12 @@ function current(){
       const mx = DATA._maxCrawlTs||'', ts=(i.crawlTs||i.crawl||'');
       return !!(mx && ts) && (Date.parse(mx.replace(/-/g,'/'))-Date.parse(ts.replace(/-/g,'/'))) <= 24*3600000;
     }
-    if(dateSel==='24hpub'){
-      // 近24H发布：按作品发布日期（相对库内最新发布日），离线稳定
+    if(dateSel==='24hpub'||dateSel==='48hpub'){
+      // 近24/48H发布：按作品发布日期（相对库内最新发布日），离线稳定
+      const hrs = dateSel==='48hpub' ? 2 : 1;
       const mx = DATA._maxDate||'', d=(i.date||'');
       const diff = (mx && d) ? (Date.parse(mx)-Date.parse(d))/86400000 : -1;
-      return diff >= 0 && diff <= 1;
+      return diff >= 0 && diff <= hrs;
     }
     const days = +dateSel||0;
     if(!days) return true;
