@@ -222,7 +222,7 @@ td{padding:8px 12px;border-bottom:1px solid #f2f3f5}
       <select id="fKw"><option value="">全部指示词</option></select>
       <select id="fType"><option value="">全部形式</option><option>图文</option><option>视频</option></select>
       <select id="fSort">
-        <option value="likes">按点赞</option><option value="fav">按收藏</option>
+        <option value="all">综合</option><option value="likes">按点赞</option><option value="fav">按收藏</option>
         <option value="share">按转发</option><option value="cmt">按评论</option>
         <option value="pubdate">按发布日期</option><option value="date">按抓取时间</option>
       </select>
@@ -646,7 +646,8 @@ function current(){
   // 「按时间」用抓取时间（crawlTs 完整时间戳 → crawl 仅日期 → date 作品发布时间兜底），
   // 与「最新按抓取日期」的既有口径一致；其余按对应数值字段降序。
   const cts = i => i.crawlTs || i.crawl || i.date || '';
-  if(sort==='date') list=list.slice().sort((a,b)=>cts(b).localeCompare(cts(a)));   // 按抓取时间
+  if(sort==='all'){/* 综合：不排序，保持原始顺序 */}
+  else if(sort==='date') list=list.slice().sort((a,b)=>cts(b).localeCompare(cts(a)));   // 按抓取时间
   else if(sort==='pubdate') list=list.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')); // 按作品发布日期倒序
   else list=list.slice().sort((a,b)=>(b[sort]||0)-(a[sort]||0));
   return list;
